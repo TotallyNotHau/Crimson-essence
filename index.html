@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crimson Essence (Essence Crimson) Bazaar Price - Hypixel SkyBlock</title>
+<style>
+:root{--bg:#12080a;--card:#1d0e12;--line:#3a1a21;--tx:#f3e7e9;--mut:#a58b90;--red:#ff4d6d;--grn:#4fe3a1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:auto;padding:20px}
+h1{margin:0;font-size:1.7rem}h1 span{color:var(--red)}
+h2{font-size:1.05rem;margin:0 0 12px}
+.sub{color:var(--mut);font-size:.9rem}
+.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:18px 0}
+.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.stats .card{margin:0}
+.card h3{margin:0 0 6px;font-size:.75rem;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.big{font-size:1.55rem;font-weight:700}
+.ask{color:var(--red)}.bid{color:var(--grn)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+button,input,select{font:inherit;color:var(--tx);background:#2a1319;border:1px solid var(--line);border-radius:8px;padding:7px 14px}
+button{cursor:pointer}button:hover{border-color:var(--red)}
+button.on{background:var(--red);border-color:var(--red);color:#1a0509;font-weight:700}
+input{flex:1;min-width:180px}
+#chwrap{height:340px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{color:var(--mut);font-weight:600;font-size:.78rem;text-align:right;padding:4px 8px;border-bottom:1px solid var(--line)}
+td{text-align:right;padding:4px 8px}
+th:first-child,td:first-child{text-align:left}
+.ta tbody tr{background:linear-gradient(to left,rgba(255,77,109,.22) var(--p),transparent var(--p))}
+.tb tbody tr{background:linear-gradient(to left,rgba(79,227,161,.2) var(--p),transparent var(--p))}
+.res{background:#160a0d;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.res b{font-size:1.25rem}
+.warn{color:#ffcf66;font-size:.88rem;margin-top:6px}
+#status{color:#ffcf66;margin:8px 0}
+footer{color:var(--mut);font-size:.85rem;margin-top:24px}
+a{color:var(--red)}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<main>
+  <h1><span>Crimson Essence</span> <small class="sub">(Essence Crimson)</small></h1>
+  <div class="sub">Hypixel SkyBlock Bazaar &middot; <span id="meta">loading...</span> <button id="refresh" style="padding:2px 10px;margin-left:6px">Refresh now</button></div>
+  <div id="status"></div>
+
+  <div class="grid stats">
+    <div class="card"><h3>Sell offer (instant buy)</h3><div class="big ask" id="sAsk">-</div><div class="sub">lowest sell offer</div></div>
+    <div class="card"><h3>Buy order (instant sell)</h3><div class="big bid" id="sBid">-</div><div class="sub">highest buy order</div></div>
+    <div class="card"><h3>Spread</h3><div class="big" id="sSpr">-</div><div class="sub" id="sSprP"></div></div>
+    <div class="card"><h3>Listed volume (top levels)</h3><div class="sub">Sell offers: <b id="vAsk">-</b></div><div class="sub">Buy orders: <b id="vBid">-</b></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Price history</h2>
+    <div class="bar" id="tabs">
+      <button data-r="1d" class="on">1 day</button><button data-r="7d">7 days</button><button data-r="30d">30 days</button>
+    </div>
+    <div id="chwrap"><canvas id="ch"></canvas></div>
+    <div class="sub" id="chInfo" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Cost calculator</h2>
+    <div class="bar">
+      <select id="mode"><option value="ess">I want this much essence</option><option value="coins">I have this many coins</option></select>
+      <input id="amt" placeholder="e.g. 3600, 25k, 1.5m" value="3600" autocomplete="off">
+    </div>
+    <div id="calcOut" class="grid two"></div>
+  </div>
+
+  <div class="grid two">
+    <div class="card"><h2 class="ask">Sell offers <span class="sub">(what you pay to buy instantly)</span></h2>
+      <table class="ta"><thead><tr><th>Price</th><th>Amount</th><th>Orders</th></tr></thead><tbody id="tAsk"></tbody></table></div>
+    <div class="card"><h2 class="bid">Buy orders <span class="sub">(what you get when selling instantly)</span></h2>
+      <table class="tb"><thead><tr><th>Price</th><th>Amount</th><th>Orders</th></tr></thead><tbody id="tBid"></tbody></table></div>
+  </div>
+
+  <footer>
+    Orders refresh every minute. Prices provided by <a href="https://sky.coflnet.com/item/ESSENCE_CRIMSON">SkyCofl</a> (the data behind
+    <a href="https://skyblock.bz/product/ESSENCE_CRIMSON">skyblock.bz</a>). Bazaar only exposes the top order levels, so very large amounts are partly estimated.
+  </footer>
+</main>
+
+<script>
+const TAG = 'ESSENCE_CRIMSON';
+const API = 'https://sky.coflnet.com/api/bazaar/' + TAG;
+const $ = id => document.getElementById(id);
+const fmt = (n, d = 1) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d });
+let book = null, chart = null, range = '1d', cache = {}, countdown = 60;
+
+async function getJSON(u) {
+  const r = await fetch(u);
+  if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+  return r.json();
+}
+
+/* ---------- order book ---------- */
+const byAsc = (a, b) => a.pricePerUnit - b.pricePerUnit;
+const byDesc = (a, b) => b.pricePerUnit - a.pricePerUnit;
+
+function normCofl(s) {
+  const A = s.buyOrders || [], B = s.sellOrders || [];
+  const mn = l => l.length ? Math.min(...l.map(x => x.pricePerUnit)) : null;
+  // the list with the higher prices is the sell-offer side, whatever the API calls it
+  const aIsAsk = (mn(A) != null && mn(B) != null) ? mn(A) > mn(B) : s.buyPrice > s.sellPrice;
+  return { asks: (aIsAsk ? A : B).slice().sort(byAsc), bids: (aIsAsk ? B : A).slice().sort(byDesc), src: 'SkyCofl' };
+}
+function normHyp(p) {
+  return { asks: p.sell_summary.slice().sort(byAsc), bids: p.buy_summary.slice().sort(byDesc), src: 'Hypixel API (fallback, no history)' };
+}
+
+async function loadBook() {
+  try {
+    try { book = normCofl(await getJSON(API + '/snapshot')); }
+    catch (e) {
+      const d = await getJSON('https://api.hypixel.net/v2/skyblock/bazaar');
+      book = normHyp(d.products[TAG]);
+    }
+    book.at = new Date();
+    $('status').textContent = '';
+    renderBook();
+  } catch (e) {
+    $('status').textContent = 'Could not load orders (' + e.message + '). Retrying next minute.';
+  }
+  countdown = 60;
+}
+
+function rows(levels) {
+  const total = levels.reduce((s, l) => s + l.amount, 0) || 1;
+  let cum = 0;
+  return levels.map(l => {
+    cum += l.amount;
+    return `<tr style="--p:${(cum / total * 100).toFixed(1)}%"><td>${fmt(l.pricePerUnit)}</td><td>${fmt(l.amount, 0)}</td><td>${fmt(l.orders || 0, 0)}</td></tr>`;
+  }).join('');
+}
+
+function renderBook() {
+  const { asks, bids } = book;
+  const ask = asks[0]?.pricePerUnit, bid = bids[0]?.pricePerUnit;
+  $('sAsk').textContent = ask != null ? fmt(ask) : '-';
+  $('sBid').textContent = bid != null ? fmt(bid) : '-';
+  if (ask != null && bid != null) {
+    $('sSpr').textContent = fmt(ask - bid);
+    $('sSprP').textContent = fmt((ask - bid) / ask * 100, 2) + '% of the sell offer';
+  }
+  $('vAsk').textContent = fmt(asks.reduce((s, l) => s + l.amount, 0), 0);
+  $('vBid').textContent = fmt(bids.reduce((s, l) => s + l.amount, 0), 0);
+  $('tAsk').innerHTML = rows(asks);
+  $('tBid').innerHTML = rows(bids);
+  $('meta').textContent = 'updated ' + book.at.toLocaleTimeString() + ' via ' + book.src;
+  calc();
+}
+
+/* ---------- history chart ---------- */
+async function loadHist(r) {
+  const c = cache[r];
+  if (c && Date.now() - c.t < 300000) return c.d;
+  let url;
+  if (r === '1d') url = API + '/history/day';
+  else if (r === '7d') url = API + '/history/week';
+  else {
+    const e = new Date(), s = new Date(e - 30 * 864e5);
+    url = API + '/history?start=' + s.toISOString() + '&end=' + e.toISOString();
+  }
+  let d = await getJSON(url);
+  if (!Array.isArray(d)) d = d.history || d.data || [];
+  d = d.map(p => ({ t: new Date(p.timestamp || p.timeStamp).getTime(), buy: p.buy, sell: p.sell }))
+       .filter(p => p.t && p.buy != null && p.sell != null).sort((a, b) => a.t - b.t);
+  const k = Math.ceil(d.length / 400);           // keep the chart light: max ~400 points
+  if (k > 1) {
+    const o = [];
+    for (let i = 0; i < d.length; i += k) {
+      const g = d.slice(i, i + k), m = key => g.reduce((s, p) => s + p[key], 0) / g.length;
+      o.push({ t: m('t'), buy: m('buy'), sell: m('sell') });
+    }
+    d = o;
+  }
+  cache[r] = { t: Date.now(), d };
+  return d;
+}
+
+async function showRange() {
+  try {
+    const pts = await loadHist(range);
+    if (!pts.length) throw new Error('no data returned');
+    // whichever series has the higher average is the sell-offer line
+    const avg = k => pts.reduce((s, p) => s + p[k], 0) / pts.length;
+    const askKey = avg('buy') >= avg('sell') ? 'buy' : 'sell', bidKey = askKey === 'buy' ? 'sell' : 'buy';
+    const lab = t => {
+      const d = new Date(t), tm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return range === '1d' ? tm : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + tm;
+    };
+    const data = {
+      labels: pts.map(p => lab(p.t)),
+      datasets: [
+        { label: 'Sell offer price', data: pts.map(p => p[askKey]), borderColor: '#ff4d6d', backgroundColor: '#ff4d6d', pointRadius: 0, borderWidth: 2, tension: .2 },
+        { label: 'Buy order price', data: pts.map(p => p[bidKey]), borderColor: '#4fe3a1', backgroundColor: '#4fe3a1', pointRadius: 0, borderWidth: 2, tension: .2 }
+      ]
+    };
+    if (chart) { chart.data = data; chart.update(); }
+    else chart = new Chart($('ch'), {
+      type: 'line', data,
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { color: '#f3e7e9' } },
+          tooltip: { callbacks: { label: c => c.dataset.label + ': ' + fmt(c.parsed.y) + ' coins' } } },
+        scales: {
+          x: { ticks: { color: '#a58b90', maxTicksLimit: 8, maxRotation: 0 }, grid: { color: '#2a1319' } },
+          y: { ticks: { color: '#a58b90', callback: v => fmt(v) }, grid: { color: '#2a1319' } }
+        }
+      }
+    });
+    const lo = Math.min(...pts.map(p => p[bidKey])), hi = Math.max(...pts.map(p => p[askKey]));
+    $('chInfo').textContent = 'Range low ' + fmt(lo) + ' / high ' + fmt(hi) + ' coins over the selected period.';
+  } catch (e) {
+    $('chInfo').textContent = 'Could not load price history: ' + e.message;
+  }
+}
+
+$('tabs').addEventListener('click', e => {
+  const r = e.target.dataset.r;
+  if (!r) return;
+  range = r;
+  [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.r === r));
+  showRange();
+});
+
+/* ---------- calculator ---------- */
+function parseNum(s) {
+  const m = String(s).trim().toLowerCase().replace(/[,\s_]/g, '').match(/^(\d*\.?\d+)([kmbt]?)$/);
+  return m ? parseFloat(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 })[m[2]] : NaN;
+}
+function buyEss(levels, q) {
+  let rem = q, cost = 0, used = 0, last = 0;
+  for (const l of levels) {
+    if (rem <= 0) break;
+    const t = Math.min(rem, l.amount);
+    cost += t * l.pricePerUnit; rem -= t; used++; last = l.pricePerUnit;
+  }
+  return { cost, rem, used, last };
+}
+function buyCoins(levels, c) {
+  let rem = c, got = 0, used = 0;
+  for (const l of levels) {
+    const t = Math.min(l.amount, Math.floor(rem / l.pricePerUnit));
+    if (t <= 0) break;
+    got += t; rem -= t * l.pricePerUnit; used++;
+    if (t < l.amount) break;
+  }
+  return { got, spent: c - rem, used };
+}
+
+function calc() {
+  const out = $('calcOut');
+  if (!book || !book.asks.length) { out.innerHTML = ''; return; }
+  const n = parseNum($('amt').value);
+  if (!(n > 0)) { out.innerHTML = '<div class="sub">Enter an amount, e.g. 3600, 25k or 1.5m.</div>'; return; }
+  const { asks, bids } = book, mode = $('mode').value;
+  const topBid = bids.length ? bids[0].pricePerUnit + 0.1 : null;   // outbid the best buy order by 0.1
+  let a = '', b = '';
+  if (mode === 'ess') {
+    const r = buyEss(asks, n);
+    a = `<div class="res"><h3 class="sub">Instant buy</h3><b class="ask">${fmt(r.cost, 0)} coins</b>
+      <div class="sub">avg ${fmt(r.cost / (n - r.rem))} per essence &middot; price ${fmt(asks[0].pricePerUnit)} to ${fmt(r.last)} &middot; ${r.used} offer level${r.used === 1 ? '' : 's'}</div>`;
+    if (r.rem > 0) {
+      const est = r.cost + r.rem * r.last;
+      a += `<div class="warn">Only ${fmt(n - r.rem, 0)} essence is visible in the sell offers. Pricing the remaining ${fmt(r.rem, 0)} at the last price gives about ${fmt(est, 0)} coins (estimate, the real price would likely be higher).</div>`;
+    }
+    a += '</div>';
+    if (topBid != null) {
+      const t = n * topBid, save = r.cost - t;
+      b = `<div class="res"><h3 class="sub">Buy order (top of the buy orders)</h3><b class="bid">${fmt(t, 0)} coins</b>
+        <div class="sub">at ${fmt(topBid)} per essence (best buy order + 0.1)</div>
+        <div class="sub">${save >= 0 ? 'Saves' : 'Costs'} ${fmt(Math.abs(save), 0)} coins vs instant buy. Fills over time, not guaranteed.</div></div>`;
+    }
+  } else {
+    const r = buyCoins(asks, n);
+    a = `<div class="res"><h3 class="sub">Instant buy</h3><b class="ask">${fmt(r.got, 0)} essence</b>
+      <div class="sub">spends ${fmt(r.spent, 0)} coins &middot; avg ${r.got ? fmt(r.spent / r.got) : '-'} per essence &middot; ${r.used} offer level${r.used === 1 ? '' : 's'}</div></div>`;
+    if (topBid != null) {
+      b = `<div class="res"><h3 class="sub">Buy order (top of the buy orders)</h3><b class="bid">${fmt(Math.floor(n / topBid), 0)} essence</b>
+        <div class="sub">at ${fmt(topBid)} per essence (best buy order + 0.1). Fills over time, not guaranteed.</div></div>`;
+    }
+  }
+  out.innerHTML = a + b;
+}
+$('amt').addEventListener('input', calc);
+$('mode').addEventListener('change', calc);
+$('refresh').addEventListener('click', loadBook);
+
+/* ---------- start + timers ---------- */
+loadBook();
+showRange();
+setInterval(() => { countdown--; if (countdown <= 0) loadBook(); }, 1000);   // orders: every minute
+setInterval(showRange, 300000);                                              // chart: every 5 minutes
+</script>
+</body>
+</html>
